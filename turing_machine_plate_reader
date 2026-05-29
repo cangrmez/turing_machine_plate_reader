@@ -1,0 +1,136 @@
+class TuringMachine:
+    def __init__(self):
+        # Durumlar
+        self.states = {'q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q_reject'}
+        self.start_state = 'q0'
+        self.accept_state = 'q7'
+        self.reject_state = 'q_reject'
+
+        # Geçiş fonksiyonu: (mevcut_durum, okunan_sembol) -> (yeni_durum, yazilacak_sembol, hareket)
+        self.transition = {}
+        self.setup_transitions()
+
+    def setup_transitions(self):
+        digits = '0123456789'
+        letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+        # q0 -> İlk Rakam
+        for d in digits:
+            self.transition[('q0', d)] = ('q1', d, 'R')
+
+        # q1 -> İkinci Rakam
+        for d in digits:
+            self.transition[('q1', d)] = ('q2', d, 'R')
+
+        # q2 -> İlk Harf (Büyük)
+        for l in letters:
+            self.transition[('q2', l)] = ('q3', l, 'R')
+
+        # q3 -> İkinci Harf (Büyük)
+        for l in letters:
+            self.transition[('q3', l)] = ('q4', l, 'R')
+
+        # q4 -> Üçüncü Rakam
+        for d in digits:
+            self.transition[('q4', d)] = ('q5', d, 'R')
+
+        # q5 -> Dördüncü Rakam
+        for d in digits:
+            self.transition[('q5', d)] = ('q6', d, 'R')
+
+        # q6 -> Beşinci Rakam
+        for d in digits:
+            self.transition[('q6', d)] = ('q7', d, 'R')
+
+        # q7 -> Kabul durumu (boşluk görmeli)
+        self.transition[('q7', ' ')] = ('q7', ' ', 'N')  # N = No movement (kabul)
+
+        # Hatalı geçişler → RED
+        # Yanlış karakterlerde reject'e git
+        for state in ['q0', 'q1', 'q4', 'q5', 'q6']:
+            for char in letters + 'abcdefghijklmnopqrstuvwxyz':
+                self.transition[(state, char)] = ('q_reject', char, 'R')
+
+        for state in ['q2', 'q3']:
+            for char in digits + 'abcdefghijklmnopqrstuvwxyz':
+                self.transition[(state, char)] = ('q_reject', char, 'R')
+
+        # Küçük harf her durumda reject
+        for state in ['q0','q1','q2','q3','q4','q5','q6']:
+            for c in 'abcdefghijklmnopqrstuvwxyz':
+                self.transition[(state, c)] = ('q_reject', c, 'R')
+
+    def run(self, input_string):
+        # Bant hazırlama (sol ve sağda boşluklar)
+        tape = [' '] * 5 + list(input_string) + [' '] * 5
+        head = 5  # girişin başı
+        state = self.start_state
+        steps = 0
+
+        print(f"Girdi: {input_string}\n")
+        print(f"{'Adım':<4} {'Durum':<8} {'Okunan':<8} {'Yazılan':<8} {'Hareket':<8} Bant")
+        print("-" * 70)
+
+        while True:
+            if head < 0 or head >= len(tape):
+                tape = [' '] * 10 + tape + [' '] * 10
+                head += 10
+
+            current_symbol = tape[head]
+
+            # Adım adım gösterim
+            print(f"{steps:<4} {state:<8} '{current_symbol}'".ljust(25), end="")
+
+            if state == self.accept_state and current_symbol == ' ':
+                print(" → KABUL")
+                return "KABUL"
+
+            if state == self.reject_state:
+                print(" → RED")
+                return "RED"
+
+            key = (state, current_symbol)
+
+            if key in self.transition:
+                new_state, write_symbol, move = self.transition[key]
+                tape[head] = write_symbol
+
+                print(f"'{write_symbol}'".ljust(10), f"{move}".ljust(10), end="")
+                print(''.join(tape).strip())
+
+                state = new_state
+
+                if move == 'R':
+                    head += 1
+                elif move == 'L':
+                    head -= 1
+                # 'N' ise dur (kabul durumu)
+            else:
+                # Tanımlanmamış geçiş → RED
+                print(" → RED (Tanımsız geçiş)")
+                return "RED"
+
+            steps += 1
+
+            # Güvenlik: çok uzun döngü
+            if steps > 100:
+                return "RED"
+
+
+# ====================== ANA PROGRAM ======================
+def main():
+    print("=== Turing Makinesi ile Plaka Tanıyıcı ===\n")
+    tm = TuringMachine()
+
+    while True:
+        plate = input("Plaka girin (çıkmak için 'q'): ").strip()
+        if plate.lower() == 'q':
+            break
+
+        result = tm.run(plate)
+        print(f"\nSonuç: {result}\n")
+        print("="*60)
+
+
+if __name__ == "__main__":
+    main()
